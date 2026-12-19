@@ -7,9 +7,13 @@ export const DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 // La librería de Supabase va dentro del proyecto (js/vendor), no en un CDN externo:
 // así nadie fuera de este sitio puede cambiar el código que maneja la sesión del admin.
 let sb = null;
+const loadLib = () => loadScript(new URL('./vendor/supabase.js', import.meta.url).href);
+// La puerta guarda su sesión aparte: en el celular del guardia, /admin no queda abierto.
+let storageKey;
+export function useDoorStorage() { storageKey = 'funekes-door-auth'; }
 function client() {
-  sb ||= loadScript(new URL('./vendor/supabase.js', import.meta.url).href)
-    .then(() => window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
+  sb ||= loadLib().then(() => window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+    storageKey ? { auth: { storageKey } } : undefined));
   return sb;
 }
 const unwrap = ({ data, error }) => {
@@ -335,7 +339,54 @@ export async function signOut() {
     return sessionStorage.removeItem('funekes-demo-admin');
   }
   const c = await client();
-  await c.auth.signOut();
+  // solo esta sesión: si el admin sale del panel, el guardia sigue escaneando
+  await c.auth.signOut({ scope: 'local' });
+}
+
+// ───────────────────────── ACCESO DE GUARDIA (sin tocar Supabase) ─────────────────────────
+
+/**
+ * Crea una sesión NUEVA con la cuenta del admin (pide su contraseña) y devuelve un link
+ * para abrir /puerta en el celular del guardia. El link sirve una vez (Supabase rota el token)
+ * y en ese celular solo se abre el escáner: el panel /admin sigue pidiendo contraseña.
+ */
+export async function createGuardLink(password) {
+  const base = new URL('puerta', location.href).href;
+  if (DEMO) {
+    await wait(400);
+    return `${base}#acceso=demo`;
+  }
+  const c = await client();
+  const { data } = await c.auth.getSession();
+  const email = data.session?.user?.email;
+  if (!email) throw new Error('Tu sesión expiró. Vuelve a entrar.');
+  await loadLib();
+  const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'funekes-tmp-guard' },
+  });
+  const { data: d, error } = await tmp.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Contraseña incorrecta' : error.message);
+  return `${base}#acceso=${encodeURIComponent(d.session.refresh_token)}`;
+}
+
+/** Cierra todas las sesiones de guardia (todas menos la del admin en este equipo) */
+export async function revokeGuardAccess() {
+  if (DEMO) return;
+  const c = await client();
+  const { error } = await c.auth.signOut({ scope: 'others' });
+  if (error) throw new Error(error.message);
+}
+
+/** En /puerta: usa el link de acceso del guardia (#acceso=...). true si entró. */
+export async function redeemGuardLink(token) {
+  if (DEMO) {
+    sessionStorage.setItem('funekes-demo-door', 'guardia');
+    return true;
+  }
+  const c = await client();
+  const { data, error } = await c.auth.refreshSession({ refresh_token: token });
+  if (error || !data.session) throw new Error('Este acceso ya se usó o fue cerrado. Pide uno nuevo al administrador.');
+  return true;
 }
 
 export async function listOrders() {

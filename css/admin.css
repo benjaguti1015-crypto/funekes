@@ -251,3 +251,9 @@ details.block > div { margin-top: 14px; }
 .demo-note button { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
 .loading { padding: 40px; display: grid; place-items: center; color: var(--muted); }
+
+/* acceso de guardia */
+.guard-out, [data-guard-form] { margin-bottom: 16px; }
+.guard-out[hidden] { display: none; }
+.guard-qr { width: min(280px, 100%); margin: 0 auto; padding: 14px; background: #fff; border-radius: 8px; }
+.guard-qr svg { display: block; width: 100%; height: auto; }
