@@ -1,7 +1,7 @@
 import {
   DEMO, getEvents, getSettings, getAdminSession, signIn, signOut,
   listOrders, setOrderStatus, saveEvent, saveSettings, uploadImage, resetDemo,
-  transferTicket, undoCheckIn, setTierActive,
+  transferTicket, undoCheckIn, setTierActive, createGuardLink, revokeGuardAccess,
 } from './data.js';
 import { loadQR, qrSVG, downloadTicketsPDF } from './ticket.js';
 import { money, longDate, dateTime, esc, isPast, toLocalInput, fromLocalInput, slugify, toast } from './util.js';
@@ -642,6 +642,60 @@ $('[data-settings-form]').addEventListener('submit', async (e) => {
     toast(ex.message, 'error');
   } finally {
     btn.disabled = false;
+  }
+});
+
+// ───────────────────────── GUARDIA ─────────────────────────
+
+$('[data-guard-form]').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget;
+  const err = $('[data-guard-error]');
+  const btn = $('button[type=submit]', f);
+  err.hidden = true;
+  if (!f.password.value) { err.textContent = 'Escribe tu contraseña.'; err.hidden = false; return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Generando…';
+  try {
+    const link = await createGuardLink(f.password.value);
+    f.reset();
+    if (!st.qr) { await loadQR(); st.qr = true; }
+    const out = $('[data-guard-out]');
+    $('[data-guard-qr]').innerHTML = qrSVG(link, 'Código QR de acceso para el guardia');
+    out.dataset.link = link;
+    $('[data-guard-wa]').href = `https://wa.me/?text=${encodeURIComponent(`Acceso al escáner de entradas FUNEKES (ábrelo en tu celular, sirve una vez): ${link}`)}`;
+    out.hidden = false;
+    out.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generar acceso';
+  }
+});
+
+$('[data-guard-copy]').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('[data-guard-out]').dataset.link);
+    toast('Link copiado');
+  } catch {
+    toast('No se pudo copiar', 'error');
+  }
+});
+
+$('[data-guard-revoke]').addEventListener('click', async (e) => {
+  if (!confirm('¿Cerrar el escáner en todos los celulares de guardia? Tendrás que generar un acceso nuevo.')) return;
+  const b = e.currentTarget;
+  b.disabled = true;
+  try {
+    await revokeGuardAccess();
+    $('[data-guard-out]').hidden = true;
+    toast('Accesos de guardia cerrados');
+  } catch (ex) {
+    toast(ex.message, 'error');
+  } finally {
+    b.disabled = false;
   }
 });
 

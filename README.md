@@ -72,7 +72,9 @@ Mientras tanto, la web muestra "Preventa 2 muy pronto" y no deja comprar.
 
 ## El día del evento
 
-1. El guardia abre `/puerta` en su celular, entra con su cuenta y da permiso a la cámara.
+**Acceso rápido para el guardia (sin tocar Supabase):** en el admin abre la pestaña **Guardia**, confirma tu contraseña y toca **Generar acceso**. Sale un QR (o link para WhatsApp): el guardia lo escanea con la cámara de su celular y se le abre directo el escáner. No ve tu contraseña ni el panel. Cada QR sirve para un solo celular. Al terminar, toca **Cerrar accesos de guardia**.
+
+1. El guardia abre `/puerta` en su celular (con el QR de acceso o con su cuenta de guardia) y da permiso a la cámara.
 2. Apunta al QR. La pantalla se pone **verde** (Adelante, con el nombre) o **roja** (ya ingresó, no pagada, cancelada, de otro evento o QR no válido).
 3. Cada QR sirve una sola vez. Si la cámara no lo lee, se puede escribir el código de 12 caracteres que sale debajo del QR.
 4. Necesita internet: cada escaneo se valida contra la base de datos.

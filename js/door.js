@@ -1,10 +1,12 @@
 // Control de puerta: el guardia escanea el QR de cada entrada.
 // Solo valida entradas: esta pantalla nunca muestra ventas, precios ni la lista de compradores.
-import { DEMO, getEvents, getDoorSession, signInDoor, signOut, checkIn, doorCount } from './data.js';
+import { DEMO, getEvents, getDoorSession, signInDoor, signOut, checkIn, doorCount, useDoorStorage, redeemGuardLink } from './data.js';
 import { dateTime, esc, isPast, shortDate } from './util.js';
 import QrScanner from './vendor/qr-scanner.min.js';
 
 const $ = (s, el = document) => el.querySelector(s);
+
+useDoorStorage();
 
 const st = {
   eventId: null,
@@ -17,6 +19,20 @@ const st = {
 // ───────────────────────── SESIÓN ─────────────────────────
 
 async function boot() {
+  // link de acceso que genera el admin: /puerta#acceso=...
+  const token = new URLSearchParams(location.hash.slice(1)).get('acceso');
+  if (token) {
+    history.replaceState(null, '', location.pathname); // el token no queda en la barra ni en el historial
+    try {
+      await redeemGuardLink(token);
+    } catch (ex) {
+      $('[data-login]').hidden = false;
+      const err = $('[data-login-error]');
+      err.textContent = ex.message;
+      err.hidden = false;
+      return;
+    }
+  }
   const session = await getDoorSession().catch(() => null);
   if (session && !session.notStaff) return startApp();
   $('[data-login]').hidden = false;

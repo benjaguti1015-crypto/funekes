@@ -58,6 +58,7 @@
           <button role="tab" data-tab="orders" aria-selected="true">Órdenes</button>
           <button role="tab" data-tab="events" aria-selected="false">Eventos y precios</button>
           <button role="tab" data-tab="settings" aria-selected="false">Contacto</button>
+          <button role="tab" data-tab="guard" aria-selected="false">Guardia</button>
         </nav>
         <div class="top__r">
           <span class="top__user" data-user></span>
@@ -125,6 +126,35 @@
           </div>
           <div class="form__foot"><button class="btn btn--primary" type="submit">Guardar cambios</button></div>
         </form>
+      </section>
+
+      <!-- GUARDIA -->
+      <section data-panel="guard" hidden>
+        <div class="head">
+          <div>
+            <p class="eyebrow">Puerta</p>
+            <h1 class="h1">Acceso para el guardia</h1>
+          </div>
+        </div>
+        <form class="card form" data-guard-form novalidate>
+          <p class="hint">Genera un código QR y el guardia lo escanea con la cámara de su celular. Se le abre directo el escáner de entradas: no ve ventas, precios ni compradores, y no conoce tu contraseña.<br />Cada código sirve para <b>un solo celular</b>. Para otro guardia, genera otro.</p>
+          <label class="field"><span>Confirma tu contraseña de administrador</span>
+            <input class="input" type="password" name="password" autocomplete="current-password" required /></label>
+          <p class="form-error" data-guard-error hidden role="alert"></p>
+          <div class="form__foot"><button class="btn btn--primary" type="submit">Generar acceso</button></div>
+        </form>
+        <div class="card form guard-out" data-guard-out hidden>
+          <div class="guard-qr" data-guard-qr></div>
+          <p class="hint">Que el guardia escanee este QR con la cámara de su celular (o mándale el link por WhatsApp). Sirve una sola vez.</p>
+          <div class="form__foot">
+            <button class="btn btn--quiet" type="button" data-guard-copy>Copiar link</button>
+            <a class="btn btn--quiet" data-guard-wa target="_blank" rel="noopener">Enviar por WhatsApp</a>
+          </div>
+        </div>
+        <div class="card form">
+          <p class="hint">¿Terminó el evento o se perdió un celular? Esto cierra el escáner en todos los celulares de guardia. Tu sesión en este equipo sigue abierta.</p>
+          <div class="form__foot"><button class="btn btn--quiet" type="button" data-guard-revoke>Cerrar accesos de guardia</button></div>
+        </div>
       </section>
     </main>
   </div>
